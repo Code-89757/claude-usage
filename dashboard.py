@@ -1931,7 +1931,10 @@ async function loadData() {
       if (rawData === null) setTimeout(loadData, 3000);
       return;
     }
-    const refreshNote = rangeIncludesToday(selectedRange) ? '<br>Auto-refresh in 30s' : '';
+    const refreshNote = !rangeIncludesToday(selectedRange) ? ''
+      : inRefreshWindow()
+        ? '<br>Auto-refresh every 15 min (11:00–22:00)'
+        : '<br>Auto-refresh paused (active 11:00–22:00)';
     document.getElementById('meta').innerHTML = 'Updated: ' + esc(d.generated_at) + refreshNote;
 
     const isFirstLoad = rawData === null;
@@ -1960,11 +1963,19 @@ async function loadData() {
   }
 }
 
+// Auto-refresh only during 11:00–22:00 local time.
+function inRefreshWindow() {
+  const h = new Date().getHours();
+  return h >= 11 && h < 22;
+}
 let autoRefreshTimer = null;
 function scheduleAutoRefresh() {
   if (autoRefreshTimer) { clearInterval(autoRefreshTimer); autoRefreshTimer = null; }
   if (rangeIncludesToday(selectedRange)) {
-    autoRefreshTimer = setInterval(loadData, 30000);
+    // Tick every 15 min; loadData only when inside the refresh window.
+    autoRefreshTimer = setInterval(() => {
+      if (inRefreshWindow()) loadData();
+    }, 15 * 60 * 1000);
   }
 }
 
